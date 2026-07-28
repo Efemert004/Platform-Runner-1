@@ -21,6 +21,7 @@ public class RaceManager : MonoBehaviour
     [SerializeField] private GameObject FailCounter;
 
     private readonly List<IRacer> racers = new List<IRacer>();
+    private FailCounterUI failCounterUI;
     public IReadOnlyList<IRacer> Racers => racers;
 
     public event Action<IRacer> RacerRegistered;
@@ -44,8 +45,11 @@ public class RaceManager : MonoBehaviour
         if (tapPrompt != null)
             tapPrompt.SetActive(false);
 
+        // The old scene text stays disabled; the styled card owns the visible counter.
         if (FailCounter != null)
-            FailCounter.SetActive(true);
+            FailCounter.SetActive(false);
+
+        failCounterUI?.Show();
 
         Started?.Invoke();
     }
@@ -59,6 +63,13 @@ public class RaceManager : MonoBehaviour
         }
 
         Instance = this;
+
+        if (FailCounter != null)
+            FailCounter.SetActive(false);
+
+        failCounterUI = GetComponent<FailCounterUI>();
+        if (failCounterUI == null)
+            failCounterUI = gameObject.AddComponent<FailCounterUI>();
     }
 
     private void Update()

@@ -26,7 +26,7 @@ public sealed class DirectionalPushPlatform : MonoBehaviour
 
     [Tooltip("Horizontal movement added to a racer while it is on the platform.")]
     [Min(0f)]
-    [SerializeField] private float pushSpeed = 3f;
+    [SerializeField] private float pushSpeed = 2f;
 
     private Rigidbody platformBody;
 
@@ -109,8 +109,7 @@ public sealed class DirectionalPushPlatform : MonoBehaviour
         platformBody.useGravity = false;
         platformBody.isKinematic = true;
         platformBody.interpolation = RigidbodyInterpolation.Interpolate;
-        platformBody.collisionDetectionMode =
-            CollisionDetectionMode.ContinuousSpeculative;
+        platformBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         platformBody.constraints = RigidbodyConstraints.FreezeAll;
     }
 

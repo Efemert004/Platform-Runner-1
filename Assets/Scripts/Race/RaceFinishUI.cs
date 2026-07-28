@@ -21,6 +21,7 @@ public sealed class RaceFinishUI : MonoBehaviour
     [Header("Text")]
     [SerializeField] private string finishTitle = "FINISH!";
     [SerializeField] private string restartLabel = "RESTART";
+    [SerializeField] private string paintingSceneName = "PaintingScenes";
 
     private RaceManager raceManager;
     private Canvas finishCanvas;
@@ -68,8 +69,9 @@ public sealed class RaceFinishUI : MonoBehaviour
             return;
 
         raceEnded = true;
-        BuildFinishScreen();
-        Time.timeScale = 0f;
+       Time.timeScale = 1f;
+
+        SceneManager.LoadScene(paintingSceneName);
     }
 
     public void RestartRace()

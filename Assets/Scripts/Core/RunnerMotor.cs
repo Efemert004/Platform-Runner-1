@@ -172,23 +172,35 @@ public abstract class RunnerMotor : MonoBehaviour, IRacer
         nextX = Mathf.Clamp(nextX, minimumX, maximumX);
 
         // A directional platform refreshes this velocity while the racer remains on it.
-        // X drift happens after normal steering so the racer can steer against the push.
         Vector3 activePlatformDrift =
             Time.fixedTime <= platformDriftValidUntil
                 ? platformDriftVelocity
                 : Vector3.zero;
 
-        nextX += activePlatformDrift.x * deltaTime;
-        nextX = Mathf.Clamp(nextX, minimumX, maximumX);
-
         // ---- Forward advance along +Z (optionally eased by the AI brake) ----
         float appliedForwardSpeed = forwardSpeed * Mathf.Clamp01(decision.SpeedScale);
+
+        Vector3 controlVelocity = new Vector3(
+            (nextX - body.position.x) / deltaTime,
+            0f,
+            appliedForwardSpeed
+        );
+
+        // Controls and the platform are independent velocities and are added together.
+        // Example: 4 units left + 2 units right = 2 units left.
+        Vector3 totalPlanarVelocity =
+            controlVelocity + activePlatformDrift;
+
+        nextX = Mathf.Clamp(
+            body.position.x + totalPlanarVelocity.x * deltaTime,
+            minimumX,
+            maximumX
+        );
 
         Vector3 nextPosition = new Vector3(
             nextX,
             body.position.y,
-            body.position.z +
-            (appliedForwardSpeed + activePlatformDrift.z) * deltaTime
+            body.position.z + totalPlanarVelocity.z * deltaTime
         );
 
         body.MovePosition(nextPosition);
@@ -197,9 +209,14 @@ public abstract class RunnerMotor : MonoBehaviour, IRacer
         float horizontalVelocity =
             (nextX - body.position.x) / deltaTime;
 
-        Vector3 movementDirection =
-            Vector3.forward * forwardSpeed +
-            Vector3.right * horizontalVelocity;
+        Vector3 movementDirection = new Vector3(
+            horizontalVelocity,
+            0f,
+            totalPlanarVelocity.z
+        );
+
+        if (movementDirection.sqrMagnitude < 0.001f)
+            movementDirection = Vector3.forward;
 
         Quaternion targetRotation;
 

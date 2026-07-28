@@ -23,8 +23,7 @@ public class Characters : RunnerMotor
 
     private int failCounter = 0;
     private bool isDragging;
-    private float dragStartMouseX;
-    private float dragStartPlayerX;
+    private float previousMouseX;
     private float mouseTargetX;
     private bool ownsFailCounter;
     private Animator playerAnimator;
@@ -95,19 +94,25 @@ public class Characters : RunnerMotor
         if (leftButton.wasPressedThisFrame)
         {
             isDragging = true;
-            dragStartMouseX = Mouse.current.position.ReadValue().x;
-            dragStartPlayerX = CurrentX;
+            previousMouseX = Mouse.current.position.ReadValue().x;
+            mouseTargetX = CurrentX;
         }
 
         if (leftButton.isPressed)
         {
             float currentMouseX = Mouse.current.position.ReadValue().x;
-            float draggedPixels = currentMouseX - dragStartMouseX;
+
+            // Use only the mouse movement since the previous rendered frame.
+            // An absolute target captured on mouse-down would behave like a spring:
+            // when a platform pushed the racer, holding the mouse still pulled the
+            // racer back to the old X and silently cancelled the platform force.
+            float draggedPixels = currentMouseX - previousMouseX;
             mouseTargetX = Mathf.Clamp(
-                dragStartPlayerX + draggedPixels * dragSensitivity,
+                CurrentX + draggedPixels * dragSensitivity,
                 MinimumX,
                 MaximumX
             );
+            previousMouseX = currentMouseX;
         }
 
         if (leftButton.wasReleasedThisFrame)
@@ -159,7 +164,14 @@ public class Characters : RunnerMotor
 
     private void UpdateFailCounterText()
     {
-        if (ownsFailCounter && failCounterText != null)
+        if (!ownsFailCounter)
+            return;
+
+        if (FailCounterUI.Instance != null)
+            FailCounterUI.Instance.SetCount(failCounter);
+
+        // Keep the legacy scene reference updated even though RaceManager hides it.
+        if (failCounterText != null)
             failCounterText.text = $"FAIL: {failCounter}";
     }
 }
