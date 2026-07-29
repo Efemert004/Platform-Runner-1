@@ -19,13 +19,27 @@ public sealed class PaintPercentageUI : MonoBehaviour
 
     private TMP_Text percentageLabel;
     private Image progressFill;
+    private RectTransform safeAreaRoot;
     private Sprite roundedSprite;
     private Texture2D roundedTexture;
+    private Rect lastSafeArea;
+    private Vector2Int lastScreenSize;
     private bool isBuilt;
 
     private void Awake()
     {
         Build();
+        ApplySafeArea();
+    }
+
+    private void Update()
+    {
+        if (Screen.safeArea != lastSafeArea ||
+            Screen.width != lastScreenSize.x ||
+            Screen.height != lastScreenSize.y)
+        {
+            ApplySafeArea();
+        }
     }
 
     public void SetPercentage(float percentage)
@@ -59,9 +73,22 @@ public sealed class PaintPercentageUI : MonoBehaviour
         int originalSiblingIndex =
             originalRect.GetSiblingIndex();
 
+        safeAreaRoot = CreateRect(
+            "PaintPercentageSafeArea",
+            canvasParent
+        );
+        StretchToParent(
+            safeAreaRoot,
+            Vector2.zero,
+            Vector2.zero
+        );
+        safeAreaRoot.SetSiblingIndex(
+            originalSiblingIndex
+        );
+
         RectTransform shadowRect = CreateImage(
             "PaintPercentageShadow",
-            canvasParent,
+            safeAreaRoot,
             Shadow
         ).rectTransform;
 
@@ -73,7 +100,7 @@ public sealed class PaintPercentageUI : MonoBehaviour
 
         RectTransform cardRect = CreateImage(
             "PaintPercentageCard",
-            canvasParent,
+            safeAreaRoot,
             Cream
         ).rectTransform;
 
@@ -177,6 +204,22 @@ public sealed class PaintPercentageUI : MonoBehaviour
             Vector2.zero,
             Vector2.zero
         );
+
+        ApplySafeArea();
+    }
+
+    private static RectTransform CreateRect(
+        string objectName,
+        Transform parent)
+    {
+        GameObject rectObject = new GameObject(
+            objectName,
+            typeof(RectTransform)
+        );
+
+        rectObject.transform.SetParent(parent, false);
+
+        return rectObject.GetComponent<RectTransform>();
     }
 
     private Image CreateImage(
@@ -245,6 +288,35 @@ public sealed class PaintPercentageUI : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = offsetMin;
         rect.offsetMax = offsetMax;
+    }
+
+    private void ApplySafeArea()
+    {
+        if (safeAreaRoot == null)
+            return;
+
+        Rect safeArea = Screen.safeArea;
+        float screenWidth =
+            Mathf.Max(1f, Screen.width);
+        float screenHeight =
+            Mathf.Max(1f, Screen.height);
+
+        safeAreaRoot.anchorMin = new Vector2(
+            safeArea.xMin / screenWidth,
+            safeArea.yMin / screenHeight
+        );
+        safeAreaRoot.anchorMax = new Vector2(
+            safeArea.xMax / screenWidth,
+            safeArea.yMax / screenHeight
+        );
+        safeAreaRoot.offsetMin = Vector2.zero;
+        safeAreaRoot.offsetMax = Vector2.zero;
+
+        lastSafeArea = safeArea;
+        lastScreenSize = new Vector2Int(
+            Screen.width,
+            Screen.height
+        );
     }
 
     private void CreateRoundedSprite()

@@ -23,8 +23,8 @@ public class Characters : RunnerMotor
 
     private int failCounter = 0;
     private bool isDragging;
-    private float previousMouseX;
-    private float mouseTargetX;
+    private float previousPointerX;
+    private float pointerTargetX;
     private bool ownsFailCounter;
     private Animator playerAnimator;
 
@@ -32,7 +32,7 @@ public class Characters : RunnerMotor
 
     protected override void OnMotorAwake()
     {
-        mouseTargetX = CurrentX;
+        pointerTargetX = CurrentX;
         playerAnimator = GetComponentInChildren<Animator>();
 
         // Only the human player owns the shared FAIL label. Characters only ever lives on
@@ -83,46 +83,50 @@ public class Characters : RunnerMotor
             return;
         }
 
-        if (Mouse.current == null)
+        if (Pointer.current == null)
         {
             UpdateDirectionalAnimation(0f);
             return;
         }
 
-        var leftButton = Mouse.current.leftButton;
+        Pointer pointer = Pointer.current;
+        var press = pointer.press;
 
-        if (leftButton.wasPressedThisFrame)
+        if (press.wasPressedThisFrame)
         {
             isDragging = true;
-            previousMouseX = Mouse.current.position.ReadValue().x;
-            mouseTargetX = CurrentX;
+            previousPointerX =
+                pointer.position.ReadValue().x;
+            pointerTargetX = CurrentX;
         }
 
-        if (leftButton.isPressed)
+        if (press.isPressed)
         {
-            float currentMouseX = Mouse.current.position.ReadValue().x;
+            float currentPointerX =
+                pointer.position.ReadValue().x;
 
-            // Use only the mouse movement since the previous rendered frame.
+            // Use only the finger/mouse movement since the previous rendered frame.
             // An absolute target captured on mouse-down would behave like a spring:
-            // when a platform pushed the racer, holding the mouse still pulled the
+            // when a platform pushed the racer, holding the pointer still pulled the
             // racer back to the old X and silently cancelled the platform force.
-            float draggedPixels = currentMouseX - previousMouseX;
-            mouseTargetX = Mathf.Clamp(
+            float draggedPixels =
+                currentPointerX - previousPointerX;
+            pointerTargetX = Mathf.Clamp(
                 CurrentX + draggedPixels * dragSensitivity,
                 MinimumX,
                 MaximumX
             );
-            previousMouseX = currentMouseX;
+            previousPointerX = currentPointerX;
         }
 
-        if (leftButton.wasReleasedThisFrame)
+        if (press.wasReleasedThisFrame)
         {
             isDragging = false;
-            mouseTargetX = CurrentX;
+            pointerTargetX = CurrentX;
         }
 
         float horizontalAnimation = isDragging
-            ? Mathf.Clamp(mouseTargetX - CurrentX, -1f, 1f)
+            ? Mathf.Clamp(pointerTargetX - CurrentX, -1f, 1f)
             : 0f;
 
         UpdateDirectionalAnimation(horizontalAnimation);
@@ -131,13 +135,13 @@ public class Characters : RunnerMotor
     // Only steer while dragging, so X holds when idle - preserving the original feel.
     protected override SteeringDecision GetSteering(float deltaTime)
     {
-        return new SteeringDecision(isDragging, mouseTargetX, 1f);
+        return new SteeringDecision(isDragging, pointerTargetX, 1f);
     }
 
     protected override void OnRespawnPositionReset()
     {
         isDragging = false;
-        mouseTargetX = StartPosition.x;
+        pointerTargetX = StartPosition.x;
         UpdateDirectionalAnimation(0f);
     }
 
